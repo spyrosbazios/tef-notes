@@ -36,6 +36,7 @@ import { drawingNow, requestDrawingClose } from "@/hooks/drawing";
 import { useKeyboard } from "@/hooks/keyboard";
 import { useRail, toggleRail } from "@/hooks/rail";
 import { useNewNote } from "@/hooks/new-note";
+import { useTalkOn, useTalkSession } from "@/hooks/talk";
 import { INSETS, ShellContext, startOf, type ShellActions } from "@/hooks/shell";
 import { typing } from "@/lib/keys";
 import { TAB_BAR } from "@/lib/tabs";
@@ -95,6 +96,17 @@ export function Shell() {
   useEffect(() => {
     if (asked) void navigate({ ...linkOf(view, { note, task }), replace: true }).then(() => show());
   }, [asked, navigate, view, note, task, show]);
+
+  // Opened to write (`?new=1`) or to talk (`?talk=1`) from a launcher: the word leaves the address first, like `ask`, so a reload
+  // or a step back doesn't make a second note or start a second conversation
+  const fresh = useSearch({ from: "/_app", select: (s) => s.new === "1" });
+  useEffect(() => {
+    if (fresh) void navigate({ ...linkOf(view, { task }), replace: true }).then(() => newNote());
+  }, [fresh, navigate, view, task, newNote]);
+  const talkAsked = useSearch({ from: "/_app", select: (s) => s.talk === "1" }), talkOn = useTalkOn(), talkSession = useTalkSession();
+  useEffect(() => {
+    if (talkAsked && talkOn) void navigate({ ...linkOf({ kind: "talk" }), replace: true }).then(() => talkSession.start());
+  }, [talkAsked, talkOn, navigate, talkSession]);
 
   const kind = view.kind;
   // The `q` key on a note's page adds a task as Home's would, not as the list behind the note does
