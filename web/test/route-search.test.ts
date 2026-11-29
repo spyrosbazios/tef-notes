@@ -52,6 +52,8 @@ describe("the validators", () => {
     expect(shellSearch({})).toEqual({ note: undefined, t: undefined });
     expect(shellSearch({ ask: "1" }).ask).toBe("1");
     expect(shellSearch({ ask: "yes" }).ask).toBeUndefined();
+    expect(shellSearch({ new: "1", talk: "1" })).toMatchObject({ new: "1", talk: "1" });
+    expect(shellSearch({ new: "true", talk: "0" })).toMatchObject({ new: undefined, talk: undefined });
   });
 
   test("Settings takes only a section it has", () => {
