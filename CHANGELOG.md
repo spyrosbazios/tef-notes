@@ -5,6 +5,8 @@ version is one semver number for the whole repository, set by the git tag (see [
 
 ## Unreleased
 
+## 0.18.0 - 2026-12-11
+
 ### Added
 
 - Several chats can be deleted at once: Select in the chat list ticks them (All picks every one shown) and one confirm deletes them. From a terminal, `tefnotes chats` lists the chats and `tefnotes drop-chat <id…>` deletes several.
