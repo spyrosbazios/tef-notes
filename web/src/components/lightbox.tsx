@@ -6,7 +6,7 @@
 import useEmblaCarousel from "@animate-ui/react/primitives/carousel";
 import { Image as ZoomImage, ImageZoom } from "@animate-ui/react/primitives/effects/image-zoom";
 import { SlidingNumber } from "@animate-ui/react/primitives/texts/sliding-number";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -106,6 +106,7 @@ function Viewer({ items, at, onIndex }: { items: LightboxItem[]; at: number; onI
           {item?.alt ? <span className="truncate">{items.length > 1 ? "· " : ""}{item.alt}</span> : null}
         </span>
         <Button variant="ghost" size="icon" aria-label="Next picture" disabled={at >= items.length - 1} onClick={() => api?.scrollNext()}><ChevronRight /></Button>
+        {item ? <Button variant="ghost" size="icon" aria-label="Download the picture" asChild><a href={item.url} download><Download /></a></Button> : null}
       </footer>
     </>
   );
