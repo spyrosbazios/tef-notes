@@ -3,7 +3,7 @@
 // server serves attachments under a CSP sandbox, which Chrome's viewer can't open. pdf.js is a chunk of its own,
 // loaded when the first PDF opens. A page-shaped skeleton stands in until the first pages are drawn, then fades out as they fade in.
 import { transition, useTempoTransition } from "@animate-ui/react/utils/motion";
-import { Minus, Plus } from "lucide-react";
+import { Download, Minus, Plus } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { Boundary } from "@/components/boundary";
@@ -24,13 +24,13 @@ export function PdfViewer({ url, name, onClose }: { url: string | null; name: st
       <DialogContent aria-describedby={undefined} data-side={narrow ? "bottom" : undefined} className="flex h-[92dvh] w-[min(56rem,96vw)] max-w-none flex-col gap-0 p-0 sm:max-w-none">
         <DialogTitle className="truncate border-b border-line py-3 pr-12 pl-4 text-sm font-semibold">{name}</DialogTitle>
         <DialogDescription className="sr-only">The PDF, page by page</DialogDescription>
-        {url ? <Boundary what="The PDF" resetKey={url}><Pages key={url} url={url} /></Boundary> : null}
+        {url ? <Boundary what="The PDF" resetKey={url}><Pages key={url} url={url} name={name} /></Boundary> : null}
       </DialogContent>
     </Dialog>
   );
 }
 
-function Pages({ url }: { url: string }) {
+function Pages({ url, name }: { url: string; name: string }) {
   const host = useRef<HTMLDivElement>(null), pdf = useRef<PdfPages | null>(null);
   const [zoom, setZoom] = useState(2), [state, setState] = useState<"loading" | "shown" | "failed">("loading");
   const [err, setErr] = useState("");
@@ -75,6 +75,7 @@ function Pages({ url }: { url: string }) {
         <Button variant="ghost" size="icon" aria-label="Zoom out" disabled={!ready || zoom === 0} onClick={() => step(-1)}><Minus /></Button>
         <span className="w-12 text-center tabular-nums">{Math.round(STEPS[zoom] * 100)}%</span>
         <Button variant="ghost" size="icon" aria-label="Zoom in" disabled={!ready || zoom === STEPS.length - 1} onClick={() => step(1)}><Plus /></Button>
+        <Button variant="ghost" size="icon" aria-label="Download" asChild><a href={url} download={name}><Download /></a></Button>
       </footer>
     </>
   );
