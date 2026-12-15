@@ -5,6 +5,12 @@ version is one semver number for the whole repository, set by the git tag (see [
 
 ## Unreleased
 
+## 0.19.0 - 2026-12-15
+
+### Added
+
+- A note's PDFs and pictures can be downloaded: the PDF viewer and the picture viewer have a Download button.
+
 ## 0.18.0 - 2026-12-11
 
 ### Added
