@@ -105,7 +105,7 @@ export function readAt(messages: ModelMessage[], path: string, rev: number): str
 }
 
 /** A run's write to a note: to the note it was pressed on, and no other. */
-const onlyNote = (note: string, { path }: { path: string }) => (path === note ? null : `This action changes ${note} and no other note.`);
+export const onlyNote = (note: string, { path }: { path: string }) => (path === note ? null : `This action changes ${note} and no other note.`);
 
 /** Read tools shared by chat and search; accept application services without card adapters. */
 export function noteReadTools(notes: Pick<NoteService, "search" | "read"> & Partial<Pick<NoteService, "outsideLens" | "lens">>) {

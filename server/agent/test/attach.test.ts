@@ -87,3 +87,25 @@ describe("attach_file", () => {
     expect(pb.attachments.size).toBe(0);
   });
 });
+
+describe("rename_file", () => {
+  const rename = (i: object) => T.rename_file.execute!(i as never, { toolCallId: "c", messages: [] } as never) as Promise<any>;
+  const body = (id: string) => `Scan:\n[scan_0042.pdf](../attachments/${id}/scan-0042.pdf)\n\n![](../attachments/${id}/20261201-120000.jpg)\n`;
+
+  it("relabels every link to the file in the note, and nothing else; the stored file stays", async () => {
+    pb.put("notes/a.md", file("Lease", body("a")));
+    const r = await rename({ path: "notes/a.md", file: "scan-0042.pdf", name: "Lease agreement 2026" });
+    expect(r).toMatchObject({ saved: "notes/a.md" });
+    expect(pb.notes.get("notes/a.md")!.text).toContain("[Lease agreement 2026](../attachments/a/scan-0042.pdf)\n\n![](../attachments/a/20261201-120000.jpg)");
+    await rename({ path: "notes/a.md", file: "20261201-120000.jpg", name: "Signed last page" });
+    expect(pb.notes.get("notes/a.md")!.text).toContain("![Signed last page](../attachments/a/20261201-120000.jpg)");
+  });
+
+  it("a file the note doesn't link to, or a name of nothing, is refused before a card", async () => {
+    const ask = approvals(notes, new TaskService({ url: pb.url }), DEFAULT_ACTIONS, undefined, []);
+    pb.put("notes/a.md", file("Lease", body("a")));
+    expect(await ask.rename_file({ path: "notes/a.md", file: "nope.pdf", name: "X" }, { messages: [] })).toMatchObject({ type: "denied", reason: expect.stringContaining("no link") });
+    expect(await ask.rename_file({ path: "notes/a.md", file: "scan-0042.pdf", name: " - " }, { messages: [] })).toMatchObject({ type: "denied", reason: expect.stringContaining("words") });
+    expect(await ask.rename_file({ path: "notes/a.md", file: "scan-0042.pdf", name: "Lease" }, { messages: [] })).toBe("user-approval");
+  });
+});

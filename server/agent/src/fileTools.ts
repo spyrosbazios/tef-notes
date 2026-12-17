@@ -1,17 +1,20 @@
 // attach_file: a photo or PDF the owner attached in the chat filed into a note, as the app's own upload would: an
 // `attachments` record under the note's id and a line in its body pointing at it. The bytes come from the chat's file part
 // (its stored chat file, or an older chat's data URL: chat-files.ts); the model only names the file. Someone else's content: the write is always marked tainted.
+// rename_file: a note's file given a new name, its label in the note (a link's text, a picture's alt), which is what the
+// owner sees and downloads it as (core photos.ts `downloadName`). The stored file and its name never change: they are the
+// file's key (its OCR, its tile picture, every device's copy of the link), so a rename is an edit of the note alone.
 import { tool } from "ai";
 import { z } from "zod";
 import type { Attached } from "@/core/assistant";
 import { inheritTags } from "@/core/lens";
 import { parseNote, serializeNote, withBody } from "@/core/notes";
-import { fileMarkdown, PDF, pdfName, photoMarkdown, photoName } from "@/core/photos";
+import { fileMarkdown, PDF, pdfName, photoMarkdown, photoName, relabelled } from "@/core/photos";
 import * as pb from "@/core/client/pocketbase";
 import { localDay } from "@/core/days";
 import { definedTags, type NoteService } from "./application/notes";
 import { fileBytes } from "./chat-files";
-import { checkWrite, noteSaved, TAGS } from "./notes";
+import { checkWrite, noteSaved, onlyNote, TAGS } from "./notes";
 import { toolModule } from "./tool-policy";
 
 export const ATTACH = z.object({
@@ -37,7 +40,25 @@ export async function attachProblem(notes: NoteService, files: readonly Attached
   return null;
 }
 
-export const fileModule = toolModule(({ notes, files }) => ({
+export const RENAME = z.object({
+  path: z.string().describe("The note: notes/<file>.md"),
+  file: z.string().min(1).describe("The file's stored name, the last part of its link: scan-0042.pdf, 20261201-120000.jpg"),
+  name: z.string().min(1).max(120).describe("Its new name, without the extension: what it is, in the owner's language"),
+});
+export type RenameInput = z.infer<typeof RENAME>;
+
+/** Why the rename can't go ahead, or null: the note must link to the file, and the name must name something. */
+export async function renameProblem(notes: NoteService, i: RenameInput): Promise<string | null> {
+  const bad = await checkWrite(notes, i.path);
+  if (bad) return bad;
+  if (!/[\p{L}\p{N}]/u.test(i.name)) return "Give the file a name with words in it.";
+  const cur = await notes.read(i.path);
+  if (!cur) return `No note ${i.path}.`;
+  const n = parseNote(i.path, cur.text);
+  return relabelled(n.body, n.id, i.file, i.name) === null ? `${i.path} has no link to a file "${i.file}": name it as the last part of its link.` : null;
+}
+
+export const fileModule = toolModule(({ notes, files, fromPage }) => ({
   attach_file: tool({
     description: "File a photo or PDF the owner attached in this chat into a note: the file is saved to the note and shown in it, as if they had added it in the app, with your line on what it is above it. Into a note that fits (path), or a new one (title, tags from list_tags). The owner confirms. Read it first: you have it in the message.",
     inputSchema: ATTACH,
@@ -79,8 +100,22 @@ export const fileModule = toolModule(({ notes, files }) => ({
       return saved;
     },
   }),
+
+  rename_file: tool({
+    description: "Rename a file in a note (a PDF, picture, drawing or code file), only when the owner asked: the name shown in the note and the one it downloads as. Read what the file is first (read_attachment, read_image, read_drawing) and name it for that: specific (what document, from whom, which year), short, in the owner's language, no extension. Every link to the file in the note takes the name; the stored file is untouched. The owner confirms it.",
+    inputSchema: RENAME,
+    execute: async (i, { messages }) => {
+      const bad = await renameProblem(notes, i);
+      if (bad) return { error: bad };
+      return noteSaved(await notes.change(i.path, (file) => {
+        const n = parseNote(i.path, file);
+        return withBody(file, n, relabelled(n.body, n.id, i.file, i.name) ?? n.body);
+      }, { taint: await fromPage(messages) }));
+    },
+  }),
 }), {
   // Needs a file attached to a chat message, which Talk has none of
   attach_file: { approval: "files", result: "plain", unavailableInTalk: true, check: ({ notes, files }, i) => attachProblem(notes, files, i) },
+  rename_file: { approval: "files", result: "plain", check: ({ notes }, i) => renameProblem(notes, i), run: { results: ["edit"], scope: onlyNote } },
 });
 
