@@ -41,12 +41,12 @@ export const Markdown = memo(function Markdown({ body, className, onNote }: Prop
   const root = useRef<HTMLDivElement>(null);
   const [pictures, setPictures] = useState<{ items: LightboxItem[]; index: number | null }>({ items: [], index: null });
   // The file open in a viewer: a PDF or a code file
-  const [file, setFile] = useState<{ url: string; name: string; code: boolean } | null>(null);
+  const [file, setFile] = useState<{ url: string; name: string; label: string; code: boolean } | null>(null);
 
   /** The photos on the page (a placeholder isn't one), `img` the one in view. */
   const look = (img: HTMLImageElement) => {
     const all = [...(root.current?.querySelectorAll("img") ?? [])];
-    setPictures({ items: all.map((i) => ({ url: i.currentSrc || i.src, alt: i.alt })), index: Math.max(0, all.indexOf(img)) });
+    setPictures({ items: all.map((i) => ({ url: i.currentSrc || i.src, alt: i.alt, name: attachmentLink(i.getAttribute("src") ?? "")?.name })), index: Math.max(0, all.indexOf(img)) });
   };
 
   return (
@@ -66,8 +66,9 @@ export const Markdown = memo(function Markdown({ body, className, onNote }: Prop
                 ? <a className={kind} href={href} title={title}
                     onClick={(e) => {
                       e.preventDefault(); e.stopPropagation();
-                      if (drawing) setPictures({ items: [{ url: drawingPreview(href), alt: att.name }], index: 0 });
-                      else setFile({ url: href, name: att.name, code });
+                      const label = e.currentTarget.textContent ?? "";
+                      if (drawing) setPictures({ items: [{ url: drawingPreview(href), alt: label, name: drawingPreview(att.name) }], index: 0 });
+                      else setFile({ url: href, name: att.name, label, code });
                     }}>{children}</a>
                 : <span className={kind} title="Not on the server yet">{children}</span>;
             }
@@ -90,8 +91,8 @@ export const Markdown = memo(function Markdown({ body, className, onNote }: Prop
         {body}
       </ReactMarkdown>
       <Lightbox items={pictures.items} index={pictures.index} onIndex={(index) => setPictures((p) => ({ ...p, index }))} />
-      <PdfViewer url={file && !file.code ? file.url : null} name={file?.name ?? ""} onClose={() => setFile(null)} />
-      <CodeViewer url={file?.code ? file.url : null} name={file?.name ?? ""} onClose={() => setFile(null)} />
+      <PdfViewer url={file && !file.code ? file.url : null} name={file?.name ?? ""} label={file?.label ?? ""} onClose={() => setFile(null)} />
+      <CodeViewer url={file?.code ? file.url : null} name={file?.name ?? ""} label={file?.label ?? ""} onClose={() => setFile(null)} />
     </div>
   );
 });

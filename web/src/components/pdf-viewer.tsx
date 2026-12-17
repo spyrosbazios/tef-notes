@@ -10,26 +10,31 @@ import { Boundary } from "@/components/boundary";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
+import { downloadName } from "@/core/photos";
 import { useNarrow } from "@/hooks/media";
+import { downloadFile } from "@/lib/export";
+import { report } from "@/lib/report";
 import { message } from "@/services/api";
 import type { PdfPages } from "@/pdf/pages";
 
 const STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
 
-/** `url`: the file on the server; `name`: what the header says. Null `url` is closed. */
-export function PdfViewer({ url, name, onClose }: { url: string | null; name: string; onClose: () => void }) {
+/** `url`: the file on the server; `name`: its stored name; `label`: its name in the note, what the header says and what it
+ *  downloads as. Null `url` is closed. */
+export function PdfViewer({ url, name, label, onClose }: { url: string | null; name: string; label: string; onClose: () => void }) {
   const narrow = useNarrow();
   return (
     <Dialog open={url !== null} onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogContent aria-describedby={undefined} data-side={narrow ? "bottom" : undefined} className="flex h-[92dvh] w-[min(56rem,96vw)] max-w-none flex-col gap-0 p-0 sm:max-w-none">
-        <DialogTitle className="truncate border-b border-line py-3 pr-12 pl-4 text-sm font-semibold">{name}</DialogTitle>
+        <DialogTitle className="truncate border-b border-line py-3 pr-12 pl-4 text-sm font-semibold">{label || name}</DialogTitle>
         <DialogDescription className="sr-only">The PDF, page by page</DialogDescription>
-        {url ? <Boundary what="The PDF" resetKey={url}><Pages key={url} url={url} name={name} /></Boundary> : null}
+        {url ? <Boundary what="The PDF" resetKey={url}><Pages key={url} url={url} name={downloadName(label, name)} /></Boundary> : null}
       </DialogContent>
     </Dialog>
   );
 }
 
+/** `name`: what it downloads as. */
 function Pages({ url, name }: { url: string; name: string }) {
   const host = useRef<HTMLDivElement>(null), pdf = useRef<PdfPages | null>(null);
   const [zoom, setZoom] = useState(2), [state, setState] = useState<"loading" | "shown" | "failed">("loading");
@@ -75,7 +80,7 @@ function Pages({ url, name }: { url: string; name: string }) {
         <Button variant="ghost" size="icon" aria-label="Zoom out" disabled={!ready || zoom === 0} onClick={() => step(-1)}><Minus /></Button>
         <span className="w-12 text-center tabular-nums">{Math.round(STEPS[zoom] * 100)}%</span>
         <Button variant="ghost" size="icon" aria-label="Zoom in" disabled={!ready || zoom === STEPS.length - 1} onClick={() => step(1)}><Plus /></Button>
-        <Button variant="ghost" size="icon" aria-label="Download" asChild><a href={url} download={name}><Download /></a></Button>
+        <Button variant="ghost" size="icon" aria-label="Download" onClick={() => report(downloadFile(url, name))}><Download /></Button>
       </footer>
     </>
   );

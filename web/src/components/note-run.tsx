@@ -24,7 +24,7 @@ import { useStick } from "@/hooks/stick";
 import { asking, isTool, toolName } from "@/lib/ask";
 
 /** The writes a run ends in, by its result: one of these done is the run done. */
-const WRITES: Record<Result, readonly string[]> = { edit: ["rewrite_note", "append_to_note"], task: ["add_task"], answer: [] };
+const WRITES: Record<Result, readonly string[]> = { edit: ["rewrite_note", "append_to_note", "rename_file"], task: ["add_task"], answer: [] };
 
 /** The reply's closing line: its last text, as plain words (a link to the note reads as its title). */
 const closing = (m: UIMessage | undefined) =>

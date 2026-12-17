@@ -12,7 +12,7 @@ import { cellAround, tableEditing } from "prosemirror-tables";
 import { Decoration, DecorationSet, EditorView } from "prosemirror-view";
 import { base, commands, isActive, keys, linkAt, setLink, typed } from "./commands";
 import type { CommandName } from "./commands";
-import { chipHref, drawingPreviewSrc, fileChips, isDrawingLink, isFileLink, redrawChips, type CodeHead, type PdfPage, type PdfPages } from "./files";
+import { chipHref, drawingPreviewSrc, fileChips, isDrawingLink, isFileLink, linkLabel, redrawChips, type CodeHead, type PdfPage, type PdfPages } from "./files";
 import { changedRanges, fresh, FRESH_MS, tinted } from "./fresh";
 import { heldMark, heldRange, hold, type Held } from "./held";
 import { markdownSlice, normalizeBody, parse, schema, serialize, sliceMarkdown } from "./markdown";
@@ -52,8 +52,9 @@ export type EditorOptions = {
   codeHead?: CodeHead;
   /** Files (images, PDFs, code files) pasted or dropped. The caller stores them, then `insertMarkdown`s the lines that show them. */
   onFiles?: (files: File[]) => void;
-  /** A PDF, drawing or code file chip tapped or clicked: the link's href (`../attachments/<id>/<name>.pdf`, `.excalidraw`, `.ts`). The caller opens the file. */
-  onFile?: (href: string) => void;
+  /** A PDF, drawing or code file chip tapped or clicked: the link's href (`../attachments/<id>/<name>.pdf`, `.excalidraw`, `.ts`)
+   *  and its text, the file's name in the note. The caller opens the file. */
+  onFile?: (href: string, label: string) => void;
   /** A photo (or a drawing's thumbnail) tapped or clicked: its `src`, and its place among the note's pictures (`gallery()`). The caller opens a viewer. */
   onImage?: (src: string, index: number) => void;
   /** A link opened with Ctrl or Cmd held, a link to another note clicked, or a link card clicked. Return true when handled; otherwise the link opens in a new tab. */
@@ -256,7 +257,7 @@ export function createEditor(el: HTMLElement, options: EditorOptions): Editor {
     handleKeyDown(_v, event) { if (event.metaKey || event.ctrlKey) report.flush(); return false; },
     handleClick(v, _pos, event) {
       const file = chipHref(event.target);
-      if (file && options.onFile) { options.onFile(file); return true; }
+      if (file && options.onFile) { options.onFile(file, linkLabel(v.state.doc, file)); return true; }
       const src = (event.target as HTMLElement).closest<HTMLElement>(".pm-image img")?.dataset.src;
       if (src && options.onImage) { options.onImage(src, Math.max(0, gallery(v.state.doc).findIndex((i) => i.src === src))); return true; }
       const a = (event.target as HTMLElement).closest("a");

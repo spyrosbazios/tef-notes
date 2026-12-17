@@ -96,6 +96,37 @@ export function attachmentLink(href: string): { noteId: string; name: string } |
   try { return { noteId: decodeURIComponent(m[1]), name: decodeURIComponent(m[2]) }; } catch { return { noteId: m[1], name: m[2] }; }
 }
 
+// ---- A file's name
+// A file has two names. The stored one (`attachments.name`, the link's last part) is its key: it never changes, as the
+// record never does. The label (a link's text, a picture's alt) is the name the owner sees and downloads it under, and a
+// rename is an edit of the note like any other.
+
+/** The longest name a file downloads under, its extension aside. */
+const NAME_MAX = 120;
+
+/** The name a file downloads as: its label in the note, made safe for a file system, with the extension of the file
+ *  downloaded (`stored`, its stored name); `stored` itself when the label names nothing. */
+export function downloadName(label: string, stored: string): string {
+  const ext = /\.[A-Za-z0-9]{1,10}$/.exec(stored)?.[0] ?? "";
+  let base = label.replace(/[\p{Cc}/\\:*?"<>|]+/gu, " ").replace(/\s+/g, " ").trim().replace(/^\.+|\.+$/g, "").trim();
+  if (ext && base.toLowerCase().endsWith(ext.toLowerCase())) base = base.slice(0, -ext.length).trimEnd();
+  if (!/[\p{L}\p{N}]/u.test(base)) return stored;
+  return `${base.slice(0, NAME_MAX).trimEnd()}${ext}`;
+}
+
+const regexText = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** `body` with every link to the note's file `name`, and every picture of it, labelled `label`; null when nothing in it
+ *  points at that file. */
+export function relabelled(body: string, noteId: string, name: string, label: string): string | null {
+  const path = linkPath(noteId, name), forms = [...new Set([path, encodeURI(path)])].map(regexText).join("|");
+  const link = new RegExp(`(!?)\\[(?:\\\\.|[^\\\\\\]])*\\]\\(((?:\\.\\.\\/)?(?:${forms}))\\)`, "g");
+  const text = label.replace(/\s+/g, " ").trim().replace(/[[\]\\]/g, "\\$&");
+  let found = false;
+  const out = body.replace(link, (_, bang: string, href: string) => { found = true; return `${bang}[${text}](${href})`; });
+  return found ? out : null;
+}
+
 // ---- Drawings
 
 const DRAWING_EXT = /\.excalidraw$/i;

@@ -26,7 +26,7 @@ export const ACTION_LABEL: Record<Action, { name: string; covers: string }> = {
   createNote: { name: "Create notes", covers: "A new note" },
   editNote: { name: "Edit notes", covers: "Append, rewrite, summarise links, pin or archive" },
   deleteNote: { name: "Delete notes", covers: "Remove a note and its files" },
-  files: { name: "Files", covers: "Attach a chat's photo or PDF to a note" },
+  files: { name: "Files", covers: "Attach a chat's photo or PDF to a note, rename a note's files" },
   tags: { name: "Tags and lenses", covers: "Create and describe tags, create lenses" },
   noteActions: { name: "Note actions", covers: "Add or change the assistant buttons a note offers" },
   memory: { name: "Memory", covers: "What it remembers about you" },

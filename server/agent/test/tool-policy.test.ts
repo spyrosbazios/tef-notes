@@ -44,7 +44,7 @@ describe("colocated tool policies", () => {
     const scope = (result: Result): Scope => ({ action: { id: "a", label: "A", icon: "sparkles", prompt: "p", result }, note: "notes/a.md" });
     const offered = (result: Result) => names((n) => offeredTo(scope(result), policyFor(n)));
     const reads = ["list_notes", "list_tags", "read_attachment", "read_drawing", "read_image", "read_note", "search_notes"];
-    expect(offered("edit")).toEqual([...reads, "append_to_note", "rewrite_note"].sort());
+    expect(offered("edit")).toEqual([...reads, "append_to_note", "rename_file", "rewrite_note"].sort());
     expect(offered("task")).toEqual([...reads, "add_task", "find_place", "list_tagged", "list_tasks", "set_place"].sort());
     expect(offered("answer")).toEqual([...reads, "list_tagged", "list_tasks"].sort());
     const edit = scope("edit");
@@ -120,7 +120,7 @@ describe("colocated tool policies", () => {
       createNote: ["create_note"],
       editNote: ["append_to_note", "rewrite_note", "set_note_flags", "summarise_links"],
       deleteNote: ["delete_note"],
-      files: ["attach_file"],
+      files: ["attach_file", "rename_file"],
       tags: ["create_lens", "create_tag", "update_tag"],
       noteActions: ["save_note_action"],
       memory: ["update_memory"],

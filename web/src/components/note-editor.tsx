@@ -49,7 +49,7 @@ export function NoteEditor({ noteId, markdown, onChange, onFiles, onNote, onDraw
   const resolveRef = useRef(resolve), props = useRef({ onChange, onFiles, onNote, onDrawing, onEditor, onTainted }), opened = useRef(markdown), sent = useRef(markdown);
   const [pictures, setPictures] = useState<{ items: LightboxItem[]; index: number | null }>({ items: [], index: null });
   // The file open in a viewer: a PDF or a code file
-  const [file, setFile] = useState<{ url: string; name: string; code: boolean } | null>(null);
+  const [file, setFile] = useState<{ url: string; name: string; label: string; code: boolean } | null>(null);
   const [reading, setReading] = useState<string | null>(null);
 
   // What the editor's callbacks read, kept current
@@ -65,15 +65,15 @@ export function NoteEditor({ noteId, markdown, onChange, onFiles, onNote, onDraw
       codeHead: async (href) => { const a = attachmentLink(href), url = resolveRef.current(href); return a && url ? codeHead(url, a.name) : null; },
       onChange: (md) => { sent.current = md; props.current.onChange(md); },
       onFiles: (files) => props.current.onFiles(files),
-      onFile: (href) => {
+      onFile: (href, label) => {
         const a = attachmentLink(href);
         if (isDrawingLink(href) && a) { props.current.onDrawing(a.name); return; }
         const url = resolveRef.current(href);
-        if (url && a) setFile({ url, name: a.name, code: isCodeLink(href) });
+        if (url && a) setFile({ url, name: a.name, label, code: isCodeLink(href) });
       },
       onImage: (src) => {
         // The pictures the server has (a placeholder isn't one), the clicked one first in view
-        const items = ed.gallery().flatMap((g) => { const url = resolveRef.current(g.src); return url ? [{ src: g.src, url, alt: g.alt }] : []; });
+        const items = ed.gallery().flatMap((g) => { const url = resolveRef.current(g.src); return url ? [{ src: g.src, url, alt: g.alt, name: attachmentLink(g.src)?.name }] : []; });
         setPictures({ items, index: Math.max(0, items.findIndex((i) => i.src === src)) });
       },
       onLink: (href) => {
@@ -113,8 +113,8 @@ export function NoteEditor({ noteId, markdown, onChange, onFiles, onNote, onDraw
     <>
       <div ref={host} />
       <Lightbox items={pictures.items} index={pictures.index} onIndex={(index) => setPictures((p) => ({ ...p, index }))} />
-      <PdfViewer url={file && !file.code ? file.url : null} name={file?.name ?? ""} onClose={() => setFile(null)} />
-      <CodeViewer url={file?.code ? file.url : null} name={file?.name ?? ""} onClose={() => setFile(null)} />
+      <PdfViewer url={file && !file.code ? file.url : null} name={file?.name ?? ""} label={file?.label ?? ""} onClose={() => setFile(null)} />
+      <CodeViewer url={file?.code ? file.url : null} name={file?.name ?? ""} label={file?.label ?? ""} onClose={() => setFile(null)} />
       <Reader url={reading} onClose={() => setReading(null)} onNote={(id) => { setReading(null); props.current.onNote(id); }} />
     </>
   );

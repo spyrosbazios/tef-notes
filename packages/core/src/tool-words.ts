@@ -5,11 +5,12 @@
 // platform-neutral; a client draws the `Preview` kinds.
 import { cap, flagLine, type ToolName, type WriteInput } from "./agent";
 import { RESULT_ABOUT, RESULT_LABEL, RESULTS } from "./note-actions";
+import { downloadName } from "./photos";
 
 /** The tools that write, each under an owner's action (actions.ts): the ones a confirm card can be for. */
 export const WRITE_TOOLS = [
   "create_tag", "create_lens", "update_tag", "create_note", "append_to_note", "rewrite_note", "summarise_links", "set_note_flags",
-  "delete_note", "attach_file", "update_memory", "add_task", "add_tasks", "update_task", "complete_task", "delete_task", "set_place",
+  "delete_note", "attach_file", "rename_file", "update_memory", "add_task", "add_tasks", "update_task", "complete_task", "delete_task", "set_place",
   "save_note_action",
 ] as const satisfies readonly ToolName[];
 export type WriteTool = (typeof WRITE_TOOLS)[number];
@@ -32,6 +33,7 @@ const DETAIL: Record<ToolName, Detail> = {
   create_tag: (i) => str(i.name) || str(i.id), update_tag: (i) => str(i.name) || str(i.id),
   create_note: title, add_task: title,
   attach_file: (i, titleOf) => [str(i.file), i.path ? titleOf(i.path) : str(i.title)].filter(Boolean).join(" · "),
+  rename_file: (i, titleOf) => [str(i.name), titleOf(i.path)].filter(Boolean).join(" · "),
   rewrite_note: (i, titleOf) => str(i.why) || titleOf(i.path),
   set_note_flags: (i, titleOf) => `${titleOf(i.path)} · ${flagLine(i as WriteInput, true)}`,
   update_task: about, complete_task: about, delete_task: about,
@@ -123,6 +125,10 @@ export const CONFIRM: Record<WriteTool, (i: WriteInput, named: Named) => Confirm
   attach_file: (i, { note }) => ({
     head: i.path ? `Add ${i.file ?? "the file"} to ${note}?` : `File ${i.file ?? "the file"} in a new note “${i.title ?? ""}”?`, yes: "Add it", done: "Filed", skipped: "file",
     subject: i.file ?? "the file", preview: text(lines([i.text?.trim(), `${i.file ?? "The file"}, saved to the note`, flagLine(i)])),
+  }),
+  rename_file: (i, { note }) => ({
+    head: `Rename ${i.file ?? "a file"} in ${note}?`, yes: "Rename it", done: "Renamed", skipped: "rename", subject: i.file ?? "the file",
+    preview: text(`Shown and downloaded as “${downloadName(i.name ?? "", i.file ?? "")}”`),
   }),
   update_memory: (i) => ({
     head: i.scope === "lens" ? "Update this lens's memory?" : "Update the agent's memory?", yes: "Save it", done: "Updated", skipped: "update",

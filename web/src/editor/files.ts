@@ -165,6 +165,24 @@ export function fileChips(resolve: () => ResolveImage, pdfPage?: PdfPage, pdfPag
   return blockDecorations((block, at, _parent, doc) => chipsIn(block, at, doc, resolve(), pdfPage, counted, headed), { redraw: redrawChips });
 }
 
+/** A file link's text, the file's name in the note: its first run of text under `href`, read from `doc` as it is now. */
+export function linkLabel(doc: Node, href: string): string {
+  let label: string | null = null;
+  doc.descendants((n) => {
+    if (label !== null) return false;
+    if (!n.isTextblock) return true;
+    let run = "", open = false;
+    n.forEach((child) => {
+      if (label !== null) return;
+      if (schema.marks.link.isInSet(child.marks)?.attrs.href === href) { run += child.text ?? ""; open = true; }
+      else if (open) label = run;
+    });
+    if (label === null && open) label = run;
+    return false;
+  });
+  return label ?? "";
+}
+
 /** The file link a click (on its chip, thumbnail, page or lines) landed on, as its href; null when it landed anywhere else. */
 export const chipHref = (target: EventTarget | null) =>
   (target as HTMLElement | null)?.closest<HTMLElement>(`.${FILE_CHIP}, .${DRAWING_PAGE}, .${PDF_PAGE}, .${CODE_PAGE}`)?.dataset.href ?? null;

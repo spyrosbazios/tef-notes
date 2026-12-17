@@ -16,6 +16,15 @@ function save(name: string, data: BlobPart, type: string) {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
+/** A note's file saved as `name`. The bytes are fetched first, as the server names the file itself (its stored name, in
+ *  Content-Disposition) and a header's name beats a link's `download` one. */
+export async function downloadFile(url: string, name: string) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`Couldn’t download ${name}: HTTP ${r.status}`);
+  const blob = await r.blob();
+  save(name, blob, blob.type);
+}
+
 /** One note as its `.md`, as it is stored (frontmatter and all). */
 export const downloadMarkdown = (n: Pick<NoteRec, "path" | "text">) => save(fileNameOf(n.path), n.text, "text/markdown;charset=utf-8");
 

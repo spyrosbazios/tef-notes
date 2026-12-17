@@ -11,15 +11,25 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { useNarrow } from "@/hooks/media";
+import { downloadName } from "@/core/photos";
+import { downloadFile } from "@/lib/export";
+import { report } from "@/lib/report";
 import { cn } from "@/lib/utils";
 
-export type LightboxItem = { url: string; alt: string };
+/** `name`: the picture's stored name, what it downloads as when its `alt` names nothing. */
+export type LightboxItem = { url: string; alt: string; name?: string };
 
 type Props = {
   items: LightboxItem[];
   /** The one showing; null closes the lightbox. */
   index: number | null;
   onIndex: (index: number | null) => void;
+};
+
+/** A picture's stored name from its address, for one that came without it. */
+const storedOf = (url: string) => {
+  const last = new URL(url, location.href).pathname.split("/").pop() ?? "";
+  try { return decodeURIComponent(last); } catch { return last; }
 };
 
 /** Where the last press was, kept for as long as it can still be what opened the viewer: it grows out of there. */
@@ -106,7 +116,7 @@ function Viewer({ items, at, onIndex }: { items: LightboxItem[]; at: number; onI
           {item?.alt ? <span className="truncate">{items.length > 1 ? "· " : ""}{item.alt}</span> : null}
         </span>
         <Button variant="ghost" size="icon" aria-label="Next picture" disabled={at >= items.length - 1} onClick={() => api?.scrollNext()}><ChevronRight /></Button>
-        {item ? <Button variant="ghost" size="icon" aria-label="Download the picture" asChild><a href={item.url} download><Download /></a></Button> : null}
+        {item ? <Button variant="ghost" size="icon" aria-label="Download the picture" onClick={() => report(downloadFile(item.url, downloadName(item.alt, item.name ?? storedOf(item.url))))}><Download /></Button> : null}
       </footer>
     </>
   );
