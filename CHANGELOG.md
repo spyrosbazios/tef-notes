@@ -5,6 +5,17 @@ version is one semver number for the whole repository, set by the git tag (see [
 
 ## Unreleased
 
+## 0.20.0 - 2026-12-17
+
+### Added
+
+- Photos and PDFs can be pasted or dropped straight onto the assistant's message bar, as well as picked with +.
+
+### Fixed
+
+- A chat can start with a long message: it used to be refused for a title too long, and is now titled by its opening words.
+- Spinners turn again when the system asks for reduced motion, instead of a faint fade that looked frozen.
+
 ## 0.19.0 - 2026-12-15
 
 ### Added
