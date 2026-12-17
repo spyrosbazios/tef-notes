@@ -2,7 +2,7 @@
 import { useChat, type Chat } from "@ai-sdk/react";
 import type { FileUIPart, UIMessage } from "ai";
 import { ArrowUp, FileText, ListPlus, Plus, Square, X } from "lucide-react";
-import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent, type RefObject } from "react";
+import { useEffect, useRef, useState, type ClipboardEvent, type DragEvent, type KeyboardEvent, type RefObject } from "react";
 import { toast } from "sonner";
 import { ModelMenu } from "@/components/assistant/model-menu";
 import { NoteChip } from "@/components/assistant/note-chip";
@@ -60,9 +60,8 @@ export function useChatThread(chat: Chat<UIMessage>) {
 
   // Files for the next message: here, not in the provider, since a draft carried to another chat would carry them too
   const [files, setFiles] = useState<FileUIPart[]>([]);
-  const pick = async (e: ChangeEvent<HTMLInputElement>) => {
-    const chosen = [...(e.target.files ?? [])];
-    e.target.value = "";
+  /** Adds files picked with +, pasted or dropped on the bar, up to ATTACH_MAX; one that isn't a photo or a PDF is refused. */
+  const add = async (chosen: File[]) => {
     const room = ATTACH_MAX - files.length;
     if (chosen.length > room) toast.error(`At most ${ATTACH_MAX} files on one message.`);
     const read = await Promise.allSettled(chosen.slice(0, Math.max(0, room)).map(attachment));
@@ -142,7 +141,7 @@ export function useChatThread(chat: Chat<UIMessage>) {
   return {
     live, messages, status, error, busy, asked, ready,
     choice, model, models,
-    input, setInput, about, setAbout, files, setFiles, pick,
+    input, setInput, about, setAbout, files, setFiles, add,
     field, scroller, onScroll,
     queue, paused, sending, dequeue, steerNow, editQueued, resumeQueue,
     go, suggest, onKey, stopReply, show, newChat,
@@ -151,7 +150,7 @@ export function useChatThread(chat: Chat<UIMessage>) {
 
 /** The rounded prompt bar shared by the dock and the full-screen chat page. */
 export function Composer({
-  field, input, setInput, about, setAbout, files, setFiles, pick, onKey, go, stopReply,
+  field, input, setInput, about, setAbout, files, setFiles, add, onKey, go, stopReply,
   choice, model, busy, asked, ready, size = "compact", className,
 }: {
   field: RefObject<HTMLTextAreaElement | null>;
@@ -161,7 +160,7 @@ export function Composer({
   setAbout: (notes: NoteRef[]) => void;
   files: FileUIPart[];
   setFiles: (fn: (fs: FileUIPart[]) => FileUIPart[]) => void;
-  pick: (e: ChangeEvent<HTMLInputElement>) => Promise<void>;
+  add: (files: File[]) => Promise<void>;
   onKey: (e: KeyboardEvent<HTMLTextAreaElement>) => void;
   go: (raw: string) => Promise<void>;
   stopReply: () => void;
@@ -175,10 +174,33 @@ export function Composer({
 }) {
   const picker = useRef<HTMLInputElement>(null);
   const hero = size === "hero";
+  const canAdd = !!model && files.length < ATTACH_MAX;
+  // A pasted or dropped file goes the way of one picked with +; pasted text stays the field's own
+  const onPaste = (e: ClipboardEvent<HTMLTextAreaElement>) => {
+    const pasted = [...e.clipboardData.files];
+    if (!pasted.length || !canAdd) return;
+    e.preventDefault();
+    void add(pasted);
+  };
+  const [over, setOver] = useState(false);
+  const carriesFiles = (e: DragEvent) => e.dataTransfer.types.includes("Files");
+  const onDragOver = (e: DragEvent<HTMLDivElement>) => {
+    if (!carriesFiles(e) || !canAdd) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "copy";
+    setOver(true);
+  };
+  const onDrop = (e: DragEvent<HTMLDivElement>) => {
+    setOver(false);
+    if (!carriesFiles(e) || !canAdd) return;
+    e.preventDefault();
+    void add([...e.dataTransfer.files]);
+  };
   return (
-    <div className={cn(
+    <div onDragOver={onDragOver} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(false); }} onDrop={onDrop} className={cn(
       "rounded-3xl border border-line bg-card transition-[border-color,box-shadow] focus-within:border-ring",
       hero ? "p-3 shadow-md/5 focus-within:border-brand/50 focus-within:ring-2 focus-within:ring-brand/15 dark:shadow-none" : "p-2",
+      over && "border-brand/50 ring-2 ring-brand/15",
       className,
     )}>
       {about.length ? (
@@ -187,16 +209,16 @@ export function Composer({
         </div>
       ) : null}
       <Attached files={files} remove={(i) => setFiles((fs) => fs.filter((_, j) => j !== i))} />
-      <Textarea ref={field} value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={onKey} rows={hero ? 2 : 1} disabled={!model}
+      <Textarea ref={field} value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={onKey} onPaste={onPaste} rows={hero ? 2 : 1} disabled={!model}
         placeholder={asked ? "Answer the card above first" : hero ? "Ask anything about your notes, tasks, or ideas…" : "Ask, or tap the mic and say what to note"}
         className={cn(
           "resize-none border-0 bg-transparent shadow-none focus-visible:ring-0 dark:bg-transparent",
           hero ? "max-h-56 min-h-14 px-2.5 py-2 text-[15px] leading-relaxed" : "max-h-48 min-h-9 px-2 py-1.5",
         )} />
       <div className={cn("flex items-center gap-1", hero ? "pt-2" : "pt-1")}>
-        <input ref={picker} type="file" accept={ATTACH_ACCEPT} multiple hidden onChange={(e) => { void pick(e); }} />
+        <input ref={picker} type="file" accept={ATTACH_ACCEPT} multiple hidden onChange={(e) => { const chosen = [...(e.target.files ?? [])]; e.target.value = ""; void add(chosen); }} />
         <Button variant="ghost" size="icon" className="shrink-0 rounded-full text-dim" aria-label="Attach photos or PDFs" title="Attach photos or PDFs"
-          disabled={!model || files.length >= ATTACH_MAX} onPointerDown={keepFocus} onMouseDown={keepFocus} onClick={() => picker.current?.click()}><Plus /></Button>
+          disabled={!canAdd} onPointerDown={keepFocus} onMouseDown={keepFocus} onClick={() => picker.current?.click()}><Plus /></Button>
         <div className="flex-1" />
         <ModelMenu choice={choice} disabled={busy} align="end" />
         <MicButton onText={(t) => dictateInto(field.current, field.current?.value ?? input, t, setInput)} />
