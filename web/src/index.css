@@ -322,10 +322,10 @@
 }
 
 /* Reduced motion (the OS setting, no in-app switch): Animate UI's primitives and Motion follow it themselves (root.tsx); this is the
-   CSS animation left in our own code, and in the generated ui/ files that can't carry a `motion-reduce:` class. A spinner keeps saying
-   it is loading as a slow fade instead of a turn, a skeleton stops pulsing, the busy chip and the gap cursor hold still. */
+   CSS animation left in our own code, and in the generated ui/ files that can't carry a `motion-reduce:` class. A skeleton stops
+   pulsing, the busy chip and the gap cursor hold still. A spinner keeps turning: it is the one sign that something is still working
+   (a faint fade in its place read as a frozen app), small and in place, not the travel reduced motion is about. */
 @media (prefers-reduced-motion: reduce) {
-  .animate-spin { animation: pm-pulse 1.2s ease-in-out infinite alternate; }
   .animate-pulse { animation: none; }
   .pm-editor .pm-link-tool[data-busy]::before { animation: none; opacity: 0.5; }
   .ProseMirror-gapcursor::after { animation: none; }

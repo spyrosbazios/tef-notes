@@ -107,7 +107,7 @@ function Thread({ chat, onHistory, listing }: { chat: Chat<UIMessage>; onHistory
               onRemove={t.dequeue} onEdit={t.editQueued} />
             <Seeing />
             <Composer field={t.field} input={t.input} setInput={t.setInput} about={t.about} setAbout={t.setAbout}
-              files={t.files} setFiles={t.setFiles} pick={t.pick} onKey={t.onKey} go={t.go} stopReply={t.stopReply}
+              files={t.files} setFiles={t.setFiles} add={t.add} onKey={t.onKey} go={t.go} stopReply={t.stopReply}
               choice={t.choice} model={t.model} busy={t.busy} asked={t.asked} ready={t.ready} />
           </div>
         </>
