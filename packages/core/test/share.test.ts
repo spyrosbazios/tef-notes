@@ -56,4 +56,11 @@ describe("for the agent", () => {
     expect(chatTitle("About my note “Garage” (notes/g.md): the code?")).toBe("the code?");
     expect(chatTitle("About my note “Garage” (notes/g.md): ")).toBe("Garage");
   });
+
+  it("keeps a long first message's opening words, short enough to save", () => {
+    const t = chatTitle("word ".repeat(1000));
+    expect(t.length).toBeLessThanOrEqual(200);
+    expect(t.startsWith("word word")).toBe(true);
+    expect(t.endsWith("…")).toBe(true);
+  });
 });

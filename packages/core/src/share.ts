@@ -50,7 +50,9 @@ const firstLine = (t: string) => t.split("\n").map((l) => l.trim()).find(Boolean
 
 /** A title is at most this long; a longer one is cut with an ellipsis. */
 export const TITLE_MAX = 60;
-const cut = (t: string) => (t.length > TITLE_MAX ? `${t.slice(0, TITLE_MAX - 3).trimEnd()}…` : t);
+/** The longest a chat's title is kept (the `chats.title` field holds 500): a long first message is its opening words. */
+const CHAT_TITLE_MAX = 200;
+const cut = (t: string, max = TITLE_MAX) => (t.length > max ? `${t.slice(0, max - 3).trimEnd()}…` : t);
 
 /** A title a model wrote for a shared photo or PDF (server/agent/src/title.ts), made fit to save: its first line, without
  *  a "Title:" label, markdown, quotes or a closing full stop, at most TITLE_MAX. "" when nothing is left. */
@@ -119,9 +121,9 @@ export function plainShared(text: string): string {
 
 /** What a chat is called in the history: a typed first question as it is (one line; one about notes by its words, else
  *  their titles), a share as "Shared:" and what it
- *  was: the page's title, else the site, else the text's first line, else what files came with it. */
+ *  was: the page's title, else the site, else the text's first line, else what files came with it. At most CHAT_TITLE_MAX. */
 export function chatTitle(text: string): string {
-  const one = (t: string) => t.replace(/\s+/g, " ").trim();
+  const one = (t: string) => cut(t.replace(/\s+/g, " ").trim(), CHAT_TITLE_MAX);
   const about = askedAbout(text);
   if (about.notes.length) return one(about.rest) || one(about.notes.map((n) => n.title).join(", "));
   if (!text.startsWith("<shared>")) return one(text);

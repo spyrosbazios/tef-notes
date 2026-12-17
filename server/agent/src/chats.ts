@@ -13,7 +13,7 @@ import type { AgentMessage } from "./turn";
 export function titleOf(ms: UIMessage[]) {
   const first = ms.find((m) => m.role === "user");
   const text = first?.parts.flatMap((p) => (p.type === "text" ? [p.text] : [])).join("\n") ?? "";
-  return text.trim() ? chatTitle(text.trim()).slice(0, 200) : "";
+  return text.trim() ? chatTitle(text.trim()) : "";
 }
 
 const queues = new Map<string, Promise<unknown>>();
